@@ -18,6 +18,8 @@ const cspReportOnly = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  // the share-card route reads its font from disk; make sure it ships with the function
+  outputFileTracingIncludes: { '/r/[code]/og': ['./src/assets/fonts/**'] },
   async headers() {
     return [
       {

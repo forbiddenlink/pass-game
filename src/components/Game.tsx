@@ -25,6 +25,7 @@ import ShaderBackground from '@/components/ShaderBackground';
 import Rotor from '@/components/Rotor';
 import TellMeter from '@/components/TellMeter';
 import type { Puzzle } from '@/lib/puzzle';
+import { resultUrl, type ShareResult } from '@/lib/share';
 
 const ALPHABET = 'abcdefghijklmnopqrstuvwxyz'.split('');
 const COMMON = new Set('the and you what does day mean to me my a i is it do we when who are of from on out'.split(' '));
@@ -1065,8 +1066,24 @@ function EndingScreen({ state, nightLabel, caseNo, dossier, onReset, onAbout }: 
     const survived = won ? state.econ.turns : state.turn;
     const believed = state.humanity.count ? `, believed ${humanityAvg(state).toFixed(2)}` : '';
     const verdict = dossier ? `\nVerdict: ${dossier.classification}.` : '';
-    const result = `PASS · case no. ${caseNo} · the night of ${nightLabel || 'the solstice'}\n${won ? `I passed. Lasted ${survived}/${state.econ.turns}` : `I went dark on night ${survived}/${state.econ.turns}`}${believed}.${verdict}\n${PLAY_URL}`;
-    navigator.clipboard?.writeText(result).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 2000); }).catch(() => {});
+    const text = `PASS · case no. ${caseNo} · the night of ${nightLabel || 'the solstice'}\n${won ? `I passed. Lasted ${survived}/${state.econ.turns}` : `I went dark on night ${survived}/${state.econ.turns}`}${believed}.${verdict}`;
+    const result: ShareResult = {
+      ending: (state.ending ?? 'OFF') as ShareResult['ending'],
+      persona: personaFor(state.suspicion),
+      survived,
+      turns: state.econ.turns,
+      believed: state.humanity.count ? Math.round(humanityAvg(state) * 100) : null,
+      seed: caseNo,
+    };
+    let url = `https://${PLAY_URL}`;
+    try { url = resultUrl(window.location.origin, result); } catch { /* unshareable state: link the game itself */ }
+    const done = () => { setCopied(true); window.setTimeout(() => setCopied(false), 2000); };
+    const copy = () => navigator.clipboard?.writeText(`${text}\n${url}`).then(done).catch(() => {});
+    if (typeof navigator.share === 'function') {
+      navigator.share({ url, text }).then(done).catch((err: unknown) => {
+        if (!(err instanceof DOMException && err.name === 'AbortError')) copy(); // a dismissed sheet is not a failure
+      });
+    } else copy();
   }
   const fade = (d: number) => (reduce ? { duration: 0 } : { duration: 0.9, delay: d, ease: [0.16, 1, 0.3, 1] as const });
   return (
