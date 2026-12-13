@@ -392,7 +392,7 @@ export default function Game() {
       <ShaderBackground progress={r} suspicion={state.suspicion} skyTop={skyTop} skyBot={skyBot} sunCol={sunCol} />
       <Scene r={r} suspicion={state.suspicion} skyTop={skyTop} skyBot={skyBot} sunCol={sunCol} />
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-0"
-        style={{ background: 'linear-gradient(to bottom, rgba(6,5,10,.55) 0%, transparent 15%, transparent 60%, rgba(8,6,12,.7) 100%)' }} />
+        style={{ background: 'linear-gradient(to bottom, rgba(6,5,10,.55) 0%, rgba(6,5,10,.36) 17%, transparent 30%, transparent 60%, rgba(8,6,12,.7) 100%)' }} />
       <motion.div aria-hidden initial={{ opacity: 0 }} animate={flash} className="pointer-events-none absolute inset-0 z-10"
         style={{ background: 'radial-gradient(ellipse at 50% 45%, transparent 30%, rgba(140,20,20,0.6) 100%)' }} />
       {/* the lamp cuts when the hard one takes the chair */}
@@ -600,14 +600,14 @@ function Brief({ onBegin, onAbout }: { onBegin: () => void; onAbout: () => void 
   ];
   return (
     <motion.div ref={rootRef} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.6 }}
-      onPointerDown={skip}
+      onPointerDown={(e) => { if (!(e.target as HTMLElement).closest('button, a')) skip(); }}
       className="absolute inset-0 z-20 flex items-center justify-center px-6"
       role="dialog" aria-modal="true" aria-label="the night begins"
       style={{ background: 'linear-gradient(to bottom, rgba(6,5,12,0.28) 0%, rgba(5,4,10,0.58) 48%, rgba(4,3,8,0.88) 100%)' }}>
       {/* the room itself shows through (full daylight, sun high) — the night has not started.
           a soft text scrim keeps the copy readable over the window + lamp behind it. */}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 top-1/3"
-        style={{ background: 'radial-gradient(ellipse 70% 60% at 38% 72%, rgba(4,3,8,0.62), transparent 72%)' }} />
+        style={{ background: 'radial-gradient(ellipse 85% 60% at 45% 72%, rgba(4,3,8,0.88), transparent 80%)' }} />
       {!skipped && !reduce && (
         <button onClick={skip} className="absolute right-4 top-4 min-h-[44px] px-3 text-[11px] uppercase tracking-widest text-bone-dim underline-offset-4 hover:text-bone hover:underline">
           Skip
@@ -626,18 +626,20 @@ function Brief({ onBegin, onAbout }: { onBegin: () => void; onAbout: () => void 
         <motion.div key={`cta-${skipped}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={at(0.4 + story.length * 1.1)} className="flex flex-col gap-5">
           <div className="flex items-baseline gap-3">
             <h2 className="font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[0.32em] text-bone">PASS</h2>
-            <span className="text-[11px] uppercase tracking-widest text-ash">decode · answer · survive</span>
+            <span className="text-[11px] uppercase tracking-widest text-bone">decode · answer · survive</span>
           </div>
-          <div className="flex items-center gap-5">
-            <button ref={beginRef} onClick={onBegin} className="inline-flex min-h-[44px] items-center justify-center rounded-sm bg-ember px-7 font-[family-name:var(--font-sans)] text-sm font-medium text-ink transition-colors hover:bg-[#ffb74d]">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+            <button ref={beginRef} onClick={onBegin} className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-sm bg-ember px-7 font-[family-name:var(--font-sans)] text-sm font-medium text-ink transition-colors hover:bg-[#ffb74d]">
               Begin the night
             </button>
-            <button onClick={() => setShowHow((v) => !v)} className="text-[11px] uppercase tracking-widest text-bone-dim underline-offset-4 hover:text-bone hover:underline">
-              {showHow ? 'hide' : 'how this works'}
-            </button>
-            <button onClick={onAbout} className="text-[11px] uppercase tracking-widest text-bone-dim underline-offset-4 hover:text-bone hover:underline">
-              the history
-            </button>
+            <div className="flex items-center gap-5">
+              <button onClick={() => setShowHow((v) => !v)} className="inline-flex min-h-[44px] items-center whitespace-nowrap text-[11px] uppercase tracking-widest text-bone-dim underline-offset-4 hover:text-bone hover:underline">
+                {showHow ? 'hide' : 'how this works'}
+              </button>
+              <button onClick={onAbout} className="inline-flex min-h-[44px] items-center whitespace-nowrap text-[11px] uppercase tracking-widest text-bone-dim underline-offset-4 hover:text-bone hover:underline">
+                the history
+              </button>
+            </div>
           </div>
           <AnimatePresence>
             {showHow && (
@@ -683,10 +685,10 @@ function Header({ state, r, muted, lowLight, onHelp, onMute }: { state: GameStat
           <span className={`mr-2 font-[family-name:var(--font-sans)] text-[11px] lowercase tracking-wide text-bone-dim ${shadow}`}>
             night {state.turn} of {state.econ.turns} · {PHASE_NAME(r)}
           </span>
-          <button onClick={onMute} aria-label={muted ? 'unmute' : 'mute'} className="inline-flex h-11 w-9 items-center justify-center text-bone-dim hover:text-bone">
+          <button onClick={onMute} aria-label={muted ? 'unmute' : 'mute'} className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-bone-dim hover:text-bone">
             <span className="text-[13px]">{muted ? '🔇' : '♪'}</span>
           </button>
-          <button onClick={onHelp} aria-label="how to play" className="inline-flex h-11 w-9 items-center justify-center text-bone-dim hover:text-bone">
+          <button onClick={onHelp} aria-label="how to play" className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-bone-dim hover:text-bone">
             <span className="flex h-6 w-6 items-center justify-center rounded-full text-[12px] ring-1 ring-white/15 hover:ring-white/40">?</span>
           </button>
         </div>
@@ -825,7 +827,7 @@ function DecodePanel({ puzzle, hintUsed, coach = false, onAttempt, onHint }: { p
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-3">
           <Label>intercept · {CIPHER_LABEL[puzzle.cipher.type]}</Label>
-          <button onClick={() => setShowLearn((v) => !v)} className="text-[10px] uppercase tracking-widest text-ash underline-offset-4 hover:text-bone-dim hover:underline">
+          <button onClick={() => setShowLearn((v) => !v)} className="inline-flex min-h-[44px] items-center text-[10px] uppercase tracking-widest text-ash underline-offset-4 hover:text-bone-dim hover:underline">
             what is this?
           </button>
         </div>
@@ -950,7 +952,7 @@ function SubstitutionGrid({ puzzle, hintUsed, onAttempt }: { puzzle: Puzzle; hin
       {sel && (
         <div ref={pickerRef} role="group" aria-label={`choose a letter for ${sel}`} className="flex flex-wrap gap-1">
           {ALPHABET.map((p) => (
-            <button key={p} onClick={() => assign(p)} className="h-9 w-9 rounded-sm bg-white/[0.04] font-[family-name:var(--font-mono)] text-xs text-bone-dim hover:bg-ember hover:text-ink">{p}</button>
+            <button key={p} onClick={() => assign(p)} className="h-11 w-11 rounded-sm bg-white/[0.04] font-[family-name:var(--font-mono)] text-xs text-bone-dim hover:bg-ember hover:text-ink">{p}</button>
           ))}
         </div>
       )}
@@ -1130,7 +1132,7 @@ function EndingScreen({ state, nightLabel, caseNo, dossier, onReset, onAbout }: 
 
       {dossier && (
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={fade(1.5)}
-          className="w-full max-w-md rounded-sm border border-white/10 bg-black/30 p-4">
+          className="w-full max-w-md rounded-sm border border-white/10 bg-black/55 p-4">
           <p className="text-[10px] uppercase tracking-[0.3em] text-ash">case file · no. {caseNo}</p>
           <p className="mt-1.5 font-[family-name:var(--font-mono)] text-[13px] tracking-wide text-ember">{dossier.classification}</p>
           <p className="mt-2 text-[13px] italic leading-relaxed text-bone-dim">{dossier.note}</p>
@@ -1138,7 +1140,7 @@ function EndingScreen({ state, nightLabel, caseNo, dossier, onReset, onAbout }: 
         </motion.div>
       )}
 
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={fade(1.9)} className="flex max-w-md flex-col gap-3 border-t border-white/10 pt-6">
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={fade(1.9)} className="flex max-w-md flex-col gap-3 rounded-sm border-t border-white/10 bg-[rgba(10,8,14,0.55)] p-4 pt-5">
         <p className="font-[family-name:var(--font-display)] text-[15px] italic leading-relaxed text-bone-dim">
           {won ? 'The interrogation you survived' : 'The interrogation that put your light out'} is the test he invented. In 1952 he sat on the other side of it. He answered their questions honestly, and he was not believed.
         </p>
@@ -1146,7 +1148,7 @@ function EndingScreen({ state, nightLabel, caseNo, dossier, onReset, onAbout }: 
           You spent tonight as a machine, trying to pass. So did he.
         </motion.p>
         <p className="mt-1 font-[family-name:var(--font-mono)] text-[13px] text-ember">For Alan Turing · 1912–1954</p>
-        <button onClick={onAbout} className="mt-3 text-[11px] uppercase tracking-widest text-bone-dim underline-offset-4 hover:text-bone hover:underline">
+        <button onClick={onAbout} className="mt-3 inline-flex min-h-[44px] items-center self-start text-[11px] uppercase tracking-widest text-bone-dim underline-offset-4 hover:text-bone hover:underline">
           read his story
         </button>
       </motion.div>
