@@ -575,12 +575,24 @@ function Brief({ onBegin, onAbout }: { onBegin: () => void; onAbout: () => void 
   const beginRef = useRef<HTMLButtonElement>(null);
   useDialogFocus(rootRef, beginRef);
   const reduce = useReducedMotion();
+  // the intro is timed (~5s before the button shows): click, tap, any key or the Skip button shows it all at once
+  const [skipped, setSkipped] = useState(false);
+  const skip = () => setSkipped(true);
+  useEffect(() => {
+    if (skipped || reduce) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Shift' || e.key === 'Control' || e.key === 'Alt' || e.key === 'Meta') return;
+      setSkipped(true);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [skipped, reduce]);
   const story = [
     'Manchester. The longest day, 1952.',
     'They have brought you in to decide what you are.',
     'When the sun sets, they will give their answer.',
   ];
-  const at = (d: number) => (reduce ? { duration: 0 } : { duration: 0.9, delay: d, ease: [0.16, 1, 0.3, 1] as const });
+  const at = (d: number) => (reduce || skipped ? { duration: 0 } : { duration: 0.9, delay: d, ease: [0.16, 1, 0.3, 1] as const });
   const steps = [
     ['Decode', 'Each question arrives enciphered. Crack it before the sun sets. Wrong guesses cost daylight.'],
     ['Answer', 'Reply as a person to be believed. It also costs daylight. Silence is safe, but hollow.'],
@@ -588,6 +600,7 @@ function Brief({ onBegin, onAbout }: { onBegin: () => void; onAbout: () => void 
   ];
   return (
     <motion.div ref={rootRef} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.6 }}
+      onPointerDown={skip}
       className="absolute inset-0 z-20 flex items-center justify-center px-6"
       role="dialog" aria-modal="true" aria-label="the night begins"
       style={{ background: 'linear-gradient(to bottom, rgba(6,5,12,0.28) 0%, rgba(5,4,10,0.58) 48%, rgba(4,3,8,0.88) 100%)' }}>
@@ -595,17 +608,22 @@ function Brief({ onBegin, onAbout }: { onBegin: () => void; onAbout: () => void 
           a soft text scrim keeps the copy readable over the window + lamp behind it. */}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 top-1/3"
         style={{ background: 'radial-gradient(ellipse 70% 60% at 38% 72%, rgba(4,3,8,0.62), transparent 72%)' }} />
+      {!skipped && !reduce && (
+        <button onClick={skip} className="absolute right-4 top-4 min-h-[44px] px-3 text-[11px] uppercase tracking-widest text-bone-dim underline-offset-4 hover:text-bone hover:underline">
+          Skip
+        </button>
+      )}
       <div className="relative flex w-full max-w-md flex-col gap-8">
         <div className="flex flex-col gap-4">
           {story.map((line, i) => (
-            <motion.p key={line} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={at(0.3 + i * 1.1)}
+            <motion.p key={`${line}-${skipped}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={at(0.3 + i * 1.1)}
               className="font-[family-name:var(--font-display)] text-[19px] italic leading-relaxed text-bone">
               {line}
             </motion.p>
           ))}
         </div>
 
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={at(0.4 + story.length * 1.1)} className="flex flex-col gap-5">
+        <motion.div key={`cta-${skipped}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={at(0.4 + story.length * 1.1)} className="flex flex-col gap-5">
           <div className="flex items-baseline gap-3">
             <h2 className="font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[0.32em] text-bone">PASS</h2>
             <span className="text-[11px] uppercase tracking-widest text-ash">decode · answer · survive</span>
