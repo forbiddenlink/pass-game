@@ -15,7 +15,7 @@
   --color-bone-dim: #c8bca6; /* secondary prose, tinted warm */
   --color-ember: #f0a338; /* the daylight accent */
   --color-ember-deep: #b9622e;
-  --color-ash: #8a8194;
+  --color-ash: #a097aa; /* lifted from #8a8194: 4.15:1 on the title scrim, now 5.5:1 */
 }
 
 html,
