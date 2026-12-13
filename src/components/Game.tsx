@@ -682,8 +682,9 @@ function Header({ state, r, muted, lowLight, onHelp, onMute }: { state: GameStat
       <div className="flex items-end justify-between">
         <h1 className={`font-[family-name:var(--font-display)] text-[26px] font-semibold leading-none tracking-[0.34em] text-bone ${shadow}`}>PASS</h1>
         <div className="flex items-center gap-1">
-          <span className={`mr-2 font-[family-name:var(--font-sans)] text-[11px] lowercase tracking-wide text-bone-dim ${shadow}`}>
-            night {state.turn} of {state.econ.turns} · {PHASE_NAME(r)}
+          <span className={`mr-2 text-right font-[family-name:var(--font-sans)] text-[11px] lowercase leading-snug tracking-wide text-bone-dim ${shadow}`}>
+            night {state.turn} of {state.econ.turns}<span className="hidden sm:inline"> · </span>
+            <span className="block sm:inline">{PHASE_NAME(r)}</span>
           </span>
           <button onClick={onMute} aria-label={muted ? 'unmute' : 'mute'} className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-bone-dim hover:text-bone">
             <span className="text-[13px]">{muted ? '🔇' : '♪'}</span>
@@ -1081,7 +1082,7 @@ function EndingScreen({ state, nightLabel, caseNo, dossier, onReset, onAbout }: 
   const e = ENDINGS[state.ending ?? 'OFF'];
   const won = state.status === 'won';
   const reduce = useReducedMotion();
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<'copied' | 'shared' | null>(null);
   function share() {
     const survived = won ? state.econ.turns : state.turn;
     const believed = state.humanity.count ? `, believed ${humanityAvg(state).toFixed(2)}` : '';
@@ -1097,10 +1098,10 @@ function EndingScreen({ state, nightLabel, caseNo, dossier, onReset, onAbout }: 
     };
     let url = `https://${PLAY_URL}`;
     try { url = resultUrl(window.location.origin, result); } catch { /* unshareable state: link the game itself */ }
-    const done = () => { setCopied(true); window.setTimeout(() => setCopied(false), 2000); };
-    const copy = () => navigator.clipboard?.writeText(`${text}\n${url}`).then(done).catch(() => {});
+    const done = (how: 'copied' | 'shared') => { setCopied(how); window.setTimeout(() => setCopied(null), 2000); };
+    const copy = () => navigator.clipboard?.writeText(`${text}\n${url}`).then(() => done('copied')).catch(() => {});
     if (typeof navigator.share === 'function') {
-      navigator.share({ url, text }).then(done).catch((err: unknown) => {
+      navigator.share({ url, text }).then(() => done('shared')).catch((err: unknown) => {
         if (!(err instanceof DOMException && err.name === 'AbortError')) copy(); // a dismissed sheet is not a failure
       });
     } else copy();
@@ -1160,7 +1161,7 @@ function EndingScreen({ state, nightLabel, caseNo, dossier, onReset, onAbout }: 
         </button>
         <button onClick={share}
           className="inline-flex min-h-[44px] items-center text-[11px] uppercase tracking-widest text-bone-dim underline-offset-4 hover:text-bone hover:underline">
-          {copied ? 'copied to clipboard' : 'share your night'}
+          {copied === 'copied' ? 'copied to clipboard' : copied === 'shared' ? 'shared' : 'share your night'}
         </button>
       </motion.div>
     </motion.section>
