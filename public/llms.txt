@@ -1,0 +1,11 @@
+# PASS: a solstice interrogation
+
+> A browser game and Alan Turing tribute, built for the June Solstice Game Jam, in which you play a machine questioned in 1952 and try to pass as human.
+
+It is the longest day of 1952. You decode each enciphered question, answer well enough to pass as human, and reach dawn before the solstice sun finishes setting. A Google Gemini model writes the questions, judges how human you sound, and presses you when you ring false. Without a Gemini key the game runs on an offline question bank and a heuristic judge.
+
+## Play
+- [PASS: play the game](https://pass-game-six.vercel.app/): the interrogation, playable in the browser
+
+## Optional
+- [Source code on GitHub](https://github.com/forbiddenlink/pass-game): repository, setup instructions and screenshots
