@@ -94,7 +94,7 @@ export function attemptDecode(s: GameState, guess: string): GameState {
   return correct ? { ...next, phase: 'replying' } : next;
 }
 
-export function useHint(s: GameState): GameState {
+export function takeHint(s: GameState): GameState {
   if (s.phase !== 'decoding' || s.status !== 'playing') return s;
   const next = spend(s, s.econ.hint);
   return next.status !== 'playing' ? next : { ...next, hintUsed: true };

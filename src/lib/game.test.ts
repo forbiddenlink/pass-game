@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   createGame,
   attemptDecode,
-  useHint,
+  takeHint,
   recordReply,
   advance,
   submitReply,
@@ -55,7 +55,7 @@ describe('decode phase', () => {
 
   it('hint spends `hint` daylight', () => {
     const s0 = createGame({ seed: 1 });
-    const s1 = useHint(s0);
+    const s1 = takeHint(s0);
     expect(s1.daylight).toBe(DEFAULT_ECON.start - DEFAULT_ECON.hint);
     expect(s1.hintUsed).toBe(true);
   });

@@ -121,8 +121,6 @@ function prune(now: number): void {
 
 // ---- durable (Upstash) backend ------------------------------------------
 
-type Reason = Extract<GuardResult, { status: 'limited' }>['reason'];
-
 /** Minimal surface of a Ratelimit instance, so tests can inject fakes. */
 export interface LimiterLike {
   limit(key: string): Promise<{ success: boolean; reset: number }>;

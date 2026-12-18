@@ -107,7 +107,9 @@ export default function ShaderBackground({ progress, suspicion, skyTop, skyBot, 
 
   // latest game values, read each frame without re-initializing GL
   const stateRef = useRef({ progress, suspicion, skyTop, skyBot, sunCol })
-  stateRef.current = { progress, suspicion, skyTop, skyBot, sunCol }
+  useEffect(() => {
+    stateRef.current = { progress, suspicion, skyTop, skyBot, sunCol }
+  })
 
   useEffect(() => {
     const canvas = canvasRef.current
