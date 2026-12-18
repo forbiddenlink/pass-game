@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { AnimatePresence, motion, useReducedMotion, useAnimationControls } from 'motion/react';
 import {
   createGame,
   attemptDecode,
-  useHint,
+  takeHint,
   recordReply,
   advance,
   skipReply,
@@ -74,6 +74,14 @@ const PERSONA_ROLE: Record<Persona, string> = { patient: 'the patient one', hard
 const PLAY_URL = 'pass-game-six.vercel.app';
 const SAVE_KEY = 'pass:save:v1';
 const MUTE_KEY = 'pass:mute:v1';
+const subscribeNever = () => () => {};
+function readStorage(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null; // storage unavailable
+  }
+}
 const SILENCE = 'silence';
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 function dailySeed() {
@@ -126,12 +134,20 @@ export default function Game() {
     if (state.status === 'lost') {
       sound.switchOff();
       jolt(11);
-      setBlackout(true); // hard cut to dark; the verdict fades up behind it
-      const t = window.setTimeout(() => setBlackout(false), reduce ? 400 : 1500);
-      return () => window.clearTimeout(t);
     }
     if (state.status === 'won') sound.verdict(true);
   }, [state.status]); // eslint-disable-line react-hooks/exhaustive-deps
+  // hard cut to dark the moment the status flips to lost; the verdict fades up behind it
+  const [prevStatus, setPrevStatus] = useState(state.status);
+  if (prevStatus !== state.status) {
+    setPrevStatus(state.status);
+    if (state.status === 'lost') setBlackout(true);
+  }
+  useEffect(() => {
+    if (!blackout) return;
+    const t = window.setTimeout(() => setBlackout(false), reduce ? 400 : 1500);
+    return () => window.clearTimeout(t);
+  }, [blackout, reduce]);
   // when the night ends, the interrogator files a case-file verdict on your whole performance
   useEffect(() => {
     if (state.status === 'playing' || dossier) return;
@@ -175,23 +191,19 @@ export default function Game() {
 
   const lowLight = r < 0.28;
 
-  // restore the mute preference across reloads (the synth defaults to on)
-  useEffect(() => {
+  // restore the mute preference and today's in-progress night across a reload (the biggest
+  // "lost progress" risk). localStorage is read through useSyncExternalStore so the server
+  // render and hydration see "nothing saved"; the stored values are applied once, right
+  // after hydration, instead of via setState inside an effect.
+  const isClient = useSyncExternalStore(subscribeNever, () => true, () => false);
+  const savedRaw = useSyncExternalStore(subscribeNever, () => readStorage(SAVE_KEY), () => null);
+  const savedMute = useSyncExternalStore(subscribeNever, () => readStorage(MUTE_KEY), () => null);
+  const [restored, setRestored] = useState(false);
+  if (isClient && !restored) {
+    setRestored(true);
+    if (savedMute === '1') setMuted(true);
     try {
-      if (localStorage.getItem(MUTE_KEY) === '1') {
-        setMuted(true);
-        sound.setMuted(true);
-      }
-    } catch {
-      /* storage unavailable — leave sound on */
-    }
-  }, []);
-  // resume today's in-progress night across a reload (the biggest "lost progress" risk)
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(SAVE_KEY);
-      if (!raw) return;
-      const s = JSON.parse(raw);
+      const s = savedRaw ? JSON.parse(savedRaw) : null;
       if (s && s.seed === dailySeed() && s.state?.status === 'playing') {
         setSeed(s.seed);
         setState(s.state);
@@ -203,7 +215,8 @@ export default function Game() {
     } catch {
       /* no save, or unreadable — start fresh */
     }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }
+  useEffect(() => { sound.setMuted(muted); }, [muted]);
   // persist the night as it unfolds
   useEffect(() => {
     if (brief) return;
@@ -412,7 +425,7 @@ export default function Game() {
                 </Panel>
               ) : state.phase === 'decoding' ? (
                 <Panel key={`d${state.turn}`} reduce={!!reduce}>
-                  <DecodePanel puzzle={state.puzzle} hintUsed={state.hintUsed} coach={state.turn === 1} onAttempt={onAttempt} onHint={() => { sound.key(); setState(useHint(state)); }} />
+                  <DecodePanel puzzle={state.puzzle} hintUsed={state.hintUsed} coach={state.turn === 1} onAttempt={onAttempt} onHint={() => { sound.key(); setState(takeHint(state)); }} />
                 </Panel>
               ) : (
                 <Panel key={pressing !== null ? `p${transcript.length}` : `r${state.turn}`} reduce={!!reduce}>
@@ -494,14 +507,15 @@ function About({ onClose }: { onClose: () => void }) {
 /* ---------- typewriter: gives the interrogator a voice ---------- */
 function Typewriter({ text, className, speed = 26 }: { text: string; className?: string; speed?: number }) {
   const reduce = useReducedMotion();
-  const [n, setN] = useState(reduce ? text.length : 0);
+  // typed progress is tied to the text it was typed for, so new text starts from 0 without an effect reset
+  const [typed, setTyped] = useState({ text, n: 0 });
+  const n = reduce ? text.length : typed.text === text ? typed.n : 0;
   useEffect(() => {
-    if (reduce) { setN(text.length); return; }
-    setN(0);
+    if (reduce) return;
     let i = 0;
     const id = window.setInterval(() => {
       i += 1;
-      setN(i);
+      setTyped({ text, n: i });
       if (i % 2 === 0) sound.key();
       if (i >= text.length) window.clearInterval(id);
     }, speed);
@@ -519,20 +533,23 @@ function Typewriter({ text, className, speed = 26 }: { text: string; className?:
 const GLYPHS = 'abcdefghijklmnopqrstuvwxyz';
 function DecryptText({ text, className }: { text: string; className?: string }) {
   const reduce = useReducedMotion();
-  const [out, setOut] = useState(text);
+  // scrambled frame tied to the text it was made for; any other text shows as-is
+  const [scrambled, setScrambled] = useState({ text, out: text });
+  const out = reduce || scrambled.text !== text ? text : scrambled.out;
   useEffect(() => {
-    if (reduce) { setOut(text); return; }
+    if (reduce) return;
     const settleAt = text.split('').map((_, i) => 5 + i * 1.3);
     let frame = 0;
     const id = window.setInterval(() => {
       frame += 1;
-      setOut(
-        text
+      setScrambled({
+        text,
+        out: text
           .split('')
           .map((ch, i) => (ch === ' ' || ch === '“' || ch === '”' || ch === '?' ? ch : frame >= settleAt[i] ? ch : GLYPHS[Math.floor(Math.random() * 26)]))
           .join(''),
-      );
-      if (frame > settleAt[settleAt.length - 1]) { window.clearInterval(id); setOut(text); }
+      });
+      if (frame > settleAt[settleAt.length - 1]) { window.clearInterval(id); setScrambled({ text, out: text }); }
     }, 38);
     return () => window.clearInterval(id);
   }, [text, reduce]);
@@ -901,9 +918,11 @@ function SubstitutionGrid({ puzzle, hintUsed, onAttempt }: { puzzle: Puzzle; hin
   const pickerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => { if (sel) pickerRef.current?.querySelector('button')?.focus(); }, [sel]);
-  useEffect(() => {
-    if (!hintUsed) return;
-    setMap((m) => {
+  // a hint reveals two more letters the moment it is bought (adjusted during render, not in an effect)
+  const [hintApplied, setHintApplied] = useState(false);
+  if (hintUsed !== hintApplied) {
+    setHintApplied(hintUsed);
+    if (hintUsed) setMap((m) => {
       const n = { ...m };
       let added = 0;
       for (let i = 0; i < puzzle.ciphertext.length && added < 2; i++) {
@@ -912,7 +931,7 @@ function SubstitutionGrid({ puzzle, hintUsed, onAttempt }: { puzzle: Puzzle; hin
       }
       return n;
     });
-  }, [hintUsed, puzzle]);
+  }
 
   const cipherLetters = useMemo(() => Array.from(new Set(puzzle.ciphertext.replace(/ /g, '').split(''))), [puzzle]);
   const previewChars = puzzle.ciphertext.split('');
