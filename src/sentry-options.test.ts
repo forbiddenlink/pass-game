@@ -58,6 +58,18 @@ describe('sentryOptions.beforeSend', () => {
     expect(out.exception?.values?.[0]?.value).toBe('Application exception');
   });
 
+  it('drops userinfo URLs and extra debug image fields', () => {
+    const out = scrub({
+      ...event,
+      debug_meta: { images: [{ ...debugMeta.images[0], code_file: 'https://user:pw@pass.example/_next/static/a.js', extra: 'x' }] },
+      exception: {
+        values: [{ type: 'Error', stacktrace: { frames: [{ abs_path: 'https://user:pw@pass.example/_next/static/a.js' }] } }],
+      },
+    } as unknown as ErrorEvent);
+    expect(out.debug_meta?.images?.[0]).toEqual({ type: 'sourcemap', debug_id: debugMeta.images[0].debug_id, code_file: '' });
+    expect(out.exception?.values?.[0]?.stacktrace?.frames?.[0]?.abs_path).toBeUndefined();
+  });
+
   it('drops a script path that is not a .js file', () => {
     const out = scrub({
       ...event,
