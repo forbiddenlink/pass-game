@@ -595,6 +595,8 @@ function Brief({ onBegin, onAbout }: { onBegin: () => void; onAbout: () => void 
   // the intro is timed (~5s before the button shows): click, tap, any key or the Skip button shows it all at once
   const [skipped, setSkipped] = useState(false);
   const skip = () => setSkipped(true);
+  // the server cannot know the motion preference, so drop the button only after hydration
+  const hydrated = useSyncExternalStore(subscribeNever, () => true, () => false);
   useEffect(() => {
     if (skipped || reduce) return;
     const onKey = (e: KeyboardEvent) => {
@@ -625,7 +627,7 @@ function Brief({ onBegin, onAbout }: { onBegin: () => void; onAbout: () => void 
           a soft text scrim keeps the copy readable over the window + lamp behind it. */}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 top-1/3"
         style={{ background: 'radial-gradient(ellipse 85% 60% at 45% 72%, rgba(4,3,8,0.88), transparent 80%)' }} />
-      {!skipped && !reduce && (
+      {!skipped && !(hydrated && reduce) && (
         <button onClick={skip} className="absolute right-4 top-4 min-h-[44px] px-3 text-[11px] uppercase tracking-widest text-bone-dim underline-offset-4 hover:text-bone hover:underline">
           Skip
         </button>
