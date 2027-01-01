@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Ally accessibility scan
-        uses: forbiddenlink/ally@55bd438132ac5e0be32f4e818cc2c8cffb7a29cc # main
+        uses: forbiddenlink/ally@04c49073f056eb4f3a656f3ae1766a14c2238e7e # main
         with:
           url: "https://pass-game-six.vercel.app"
           threshold: "9999"
